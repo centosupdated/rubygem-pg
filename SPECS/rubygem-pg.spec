@@ -3,7 +3,7 @@
 
 Name: rubygem-%{gem_name}
 Version: 1.0.0
-Release: 1%{?dist}
+Release: 2%{?dist}
 Summary: A Ruby interface to the PostgreSQL RDBMS
 # Upstream license clarification (https://bitbucket.org/ged/ruby-pg/issue/72/)
 #
@@ -16,6 +16,9 @@ Source0: https://rubygems.org/gems/%{gem_name}-%{version}.gem
 # Disable RPATH.
 # https://bitbucket.org/ged/ruby-pg/issue/183
 Patch0: rubygem-pg-0.17.1-remove-rpath.patch
+# Add feature to set testing port.
+# https://github.com/ged/ruby-pg/commit/104ec67
+Patch1: rubygem-pg-1.1.4-add-feature-to-set-testing-port.patch
 BuildRequires: ruby(release)
 BuildRequires: rubygems-devel
 BuildRequires: ruby-devel
@@ -43,6 +46,7 @@ Documentation for %{name}.
 %setup -q -n  %{gem_name}-%{version}
 
 %patch0 -p1
+%patch1 -p1
 
 %build
 # Create the gem as gem install only works on a gem file
@@ -86,7 +90,9 @@ done
 pushd .%{gem_instdir}
 # Set --verbose to show detail log by $VERBOSE.
 # See https://github.com/ged/ruby-pg/blob/master/spec/helpers.rb $VERBOSE
-ruby -S --verbose \
+# Assign a random port to consider a case of multi builds in parallel in a host.
+# https://github.com/ged/ruby-pg/pull/39
+PGPORT="$((54321 + ${RANDOM} % 1000))" ruby -S --verbose \
   rspec -I$(dirs +1)%{gem_extdir_mri} -f d spec
 popd
 
@@ -115,6 +121,9 @@ popd
 %{gem_instdir}/spec
 
 %changelog
+* Thu May 23 2019 Jun Aruga <jaruga@redhat.com> - 1.0.0-2
+- Assign a random testing port.
+
 * Tue Feb 13 2018 Vít Ondruch <vondruch@redhat.com> - 1.0.0-1
 - Update to pg 1.0.0.
 
